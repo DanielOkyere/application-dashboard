@@ -3,13 +3,27 @@
 		"Website has been changed. Please contact farhadham2@gmail.com for new updates.";
 
 	const getTextContent = (selectors) => {
-		// If a single string is passed, convert it to an array
+		// If a single string or function is passed, convert it to an array
 		const selectorArray = Array.isArray(selectors) ? selectors : [selectors];
 
 		for (const selector of selectorArray) {
-			const element = document.querySelector(selector);
-			if (element && element.textContent.trim()) {
-				return element.textContent.trim();
+			// If it's a function, call it directly
+			if (typeof selector === 'function') {
+				try {
+					const result = selector();
+					if (result && result.trim()) {
+						return result.trim();
+					}
+				} catch (e) {
+					// Continue to next selector
+					continue;
+				}
+			} else {
+				// It's a string selector
+				const element = document.querySelector(selector);
+				if (element && element.textContent.trim()) {
+					return element.textContent.trim();
+				}
 			}
 		}
 		return undefined;
@@ -26,32 +40,165 @@
 	// Getting job ID (full URL)
 	const url = window.location.href;
 
-	// Posting date
+	// Wait for page content to load - check for h1 or main element
+	const waitForContent = async (maxWait = 3000) => {
+		const startTime = Date.now();
+		while (Date.now() - startTime < maxWait) {
+			const h1 = document.querySelector("h1");
+			const main = document.querySelector("main");
+			if (h1 || main) {
+				// Wait a bit more for dynamic content
+				await new Promise(resolve => setTimeout(resolve, 500));
+				return;
+			}
+			await new Promise(resolve => setTimeout(resolve, 100));
+		}
+	};
+	await waitForContent();
+
+	// Job Title - try multiple selectors
+	const title = getTextContent([
+		"[data-testid='job-details-title'] > h1",
+		"[data-testid='job-details-title'] h1",
+		"main h1",
+		"article h1",
+		"h1",
+	]);
+
+	// Company Name - try multiple selectors
+	const companyName = getTextContent([
+		"[data-testid='job-details-company-info-name']",
+		"[data-testid='company-name']",
+		() => {
+			// Look for company name in headings or near title
+			const h1 = document.querySelector("h1");
+			if (h1) {
+				// Check for h2 after h1
+				const h2 = h1.nextElementSibling?.querySelector("h2");
+				if (h2) return h2.textContent.trim();
+				
+				// Check parent container for company info
+				const container = h1.closest("section, article, main, div");
+				if (container) {
+					// Look for company name in various places
+					const companyHeading = container.querySelector("h2, h3");
+					if (companyHeading && companyHeading.textContent.trim()) {
+						const text = companyHeading.textContent.trim();
+						// Skip if it looks like a section heading (contains common German words)
+						if (!text.match(/^(Über|Deine|Dein|Interesse|Gehalts|Unternehmens)/i)) {
+							return text;
+						}
+					}
+					
+					// Look for company name in paragraphs or divs near the title
+					const allElements = container.querySelectorAll("p, div, span");
+					for (const el of allElements) {
+						const text = el.textContent.trim();
+						// Company names are usually short and don't contain common job-related words
+						if (text && text.length < 100 && 
+						    !text.match(/(Vollzeit|Teilzeit|Hybrid|Remote|€|Gehalt|Bewerbung|Job|Stelle)/i) &&
+						    text.match(/^[A-ZÄÖÜ]/)) {
+							return text;
+						}
+					}
+				}
+			}
+			return undefined;
+		},
+	]);
+
+	// Location - try multiple selectors
+	const location = getTextContent([
+		"[data-testid='job-fact-location']",
+		"[data-testid='job-location']",
+		() => {
+			// Look for location pattern: "Mainz" or "Mainz + 0 weitere"
+			const h1 = document.querySelector("h1");
+			if (h1) {
+				const container = h1.closest("section, article, main");
+				if (container) {
+					const text = container.innerText;
+					// Match German city names followed by "+" pattern (e.g., "Mainz + 0 weitere")
+					const locationMatch = text.match(/([A-ZÄÖÜ][a-zäöüß]+(?:\s+[a-zäöüß]+)*)\s*\+\s*\d+/);
+					if (locationMatch) return locationMatch[1].trim();
+					
+					// Also try without the number pattern
+					const locationMatch2 = text.match(/([A-ZÄÖÜ][a-zäöüß]+(?:\s+[a-zäöüß]+)*)\s*\+/);
+					if (locationMatch2) return locationMatch2[1].trim();
+					
+					// Try to find location in paragraphs near the title
+					const paragraphs = container.querySelectorAll("p");
+					for (const p of paragraphs) {
+						const text = p.textContent.trim();
+						// Look for German city names (capitalized, single word or compound)
+						if (text.match(/^[A-ZÄÖÜ][a-zäöüß]+(?:\s+[a-zäöüß]+)*(?:\s+am\s+[A-ZÄÖÜ][a-zäöüß]+)?$/)) {
+							// Common German city patterns
+							if (text.match(/(Mainz|Berlin|München|Hamburg|Frankfurt|Köln|Stuttgart|Düsseldorf|Dortmund|Essen|Leipzig|Bremen|Dresden|Hannover|Nürnberg|Duisburg|Bochum|Wuppertal|Bielefeld|Bonn|Münster|Karlsruhe|Mannheim|Augsburg|Wiesbaden|Gelsenkirchen|Mönchengladbach|Braunschweig|Chemnitz|Kiel|Aachen|Halle|Magdeburg|Freiburg|Krefeld|Lübeck|Oberhausen|Erfurt|Rostock|Kassel|Hagen|Hamm|Saarbrücken|Mülheim|Potsdam|Ludwigshafen|Oldenburg|Leverkusen|Osnabrück|Solingen|Heidelberg|Herne|Neuss|Darmstadt|Paderborn|Regensburg|Ingolstadt|Würzburg|Fürth|Wolfsburg|Offenbach|Ulm|Heilbronn|Pforzheim|Göttingen|Bottrop|Trier|Recklinghausen|Reutlingen|Bremerhaven|Koblenz|Bergisch|Gladbach|Remscheid|Erlangen|Moers|Siegen|Hildesheim|Salzgitter)/i)) {
+								return text;
+							}
+						}
+					}
+				}
+			}
+			return undefined;
+		},
+	]);
+
+	// Posting date - try multiple selectors
 	const postingDateText = getTextContent([
 		"[data-testid='job-details-published-date']",
+		"time[datetime]",
+		() => {
+			// Look for date patterns in the page
+			const timeElements = document.querySelectorAll("time");
+			for (const time of timeElements) {
+				if (time.textContent.trim()) {
+					return time.textContent.trim();
+				}
+			}
+			return undefined;
+		},
 	]);
 	const postingDate = postingDateText
 		? relativeTimeToISO(postingDateText)
 		: undefined;
 
-	// Location
-	const location = getTextContent([
-		"[data-testid='job-fact-location']",
-		"#content > section > div.job-details-content-styles__Container-sc-6be84ebf-0.gvDJCb > div.header-styles__StyledHeader-sc-476f25e0-0.lliUjy > div.job-intro__CompanyInfo-sc-5658992b-2.bQfWYb > div > p",
-	]);
-
-	// Job Title
-	const title = getTextContent(["[data-testid='job-details-title'] > h1"]);
-
-	// Job Description
-	const jobDescription = getElementByIndex(
+	// Job Description - try multiple selectors
+	const jobDescription = getTextContent([
 		"[data-testid='expandable-content']",
-		0,
-	);
-
-	// Company Name
-	const companyName = getTextContent([
-		"[data-testid='job-details-company-info-name']",
+		"[data-testid='job-description']",
+		"[data-testid='job-details-description']",
+		() => {
+			// Get main content area
+			const main = document.querySelector("main");
+			if (main) {
+				// Clone to avoid modifying the original
+				const clone = main.cloneNode(true);
+				// Remove navigation, headers, and other non-description elements
+				const toRemove = clone.querySelectorAll("header, nav, h1, .job-header, .job-actions, button, .similar-jobs");
+				toRemove.forEach(el => el.remove());
+				
+				// Get text content
+				const text = clone.textContent.trim();
+				if (text && text.length > 100) { // Ensure it's substantial content
+					return text;
+				}
+			}
+			
+			// Fallback: get article content
+			const article = document.querySelector("article");
+			if (article) {
+				const clone = article.cloneNode(true);
+				const toRemove = clone.querySelectorAll("header, nav, h1, button");
+				toRemove.forEach(el => el.remove());
+				const text = clone.textContent.trim();
+				if (text && text.length > 100) {
+					return text;
+				}
+			}
+			
+			return undefined;
+		},
 	]);
 
 	// ✅ Collect all required variables before creating `data`
