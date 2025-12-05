@@ -55,6 +55,10 @@ export const getAppliedJobsQuerySchema = z.object({
 		.trim()
 		.optional()
 		.transform((val) => (val ? val : undefined)),
+	status: z
+		.enum(["all", "rejected", "not-rejected"])
+		.optional()
+		.default("all"),
 });
 export type GetAppliedJobsQueryType = z.infer<typeof getAppliedJobsQuerySchema>;
 

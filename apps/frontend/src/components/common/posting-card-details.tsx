@@ -1,6 +1,6 @@
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
-import { formatDistanceToNow } from "date-fns";
+import { differenceInDays, formatDistanceToNow } from "date-fns";
 
 type Props = {
 	data: {
@@ -17,6 +17,7 @@ type Props = {
 		companyUrl: string | null;
 		keySkillsMatched: string[];
 		keySkillsMissing: string[];
+		appliedAt?: string | null;
 	};
 };
 
@@ -35,7 +36,14 @@ const PostingCardDetails = ({ data }: Props) => {
 		companyUrl,
 		keySkillsMatched,
 		keySkillsMissing,
+		appliedAt,
 	} = data;
+
+	// Calculate days since application
+	const daysSinceApplication = appliedAt
+		? differenceInDays(new Date(), new Date(appliedAt))
+		: null;
+
 	return (
 		<>
 			<div className="p-4 flex gap-8 items-start">
@@ -49,18 +57,33 @@ const PostingCardDetails = ({ data }: Props) => {
 							{platform}
 						</Chip>
 					</div>
-					<Chip
-						color={
-							overallMatch >= 80
-								? "success"
-								: overallMatch >= 50
-									? "warning"
-									: "danger"
-						}
-						size="lg"
-					>
-						{overallMatch}% match
-					</Chip>
+					<div className="flex gap-2 items-center flex-wrap">
+						<Chip
+							color={
+								overallMatch >= 80
+									? "success"
+									: overallMatch >= 50
+										? "warning"
+										: "danger"
+							}
+							size="lg"
+						>
+							{overallMatch}% match
+						</Chip>
+						{daysSinceApplication !== null && (
+							<Chip
+								color="secondary"
+								size="lg"
+								variant="flat"
+							>
+								{daysSinceApplication === 0
+									? "Applied today"
+									: daysSinceApplication === 1
+										? "1 day ago"
+										: `${daysSinceApplication} days ago`}
+							</Chip>
+						)}
+					</div>
 				</div>
 
 				<div className="flex flex-col flex-1 items-start">

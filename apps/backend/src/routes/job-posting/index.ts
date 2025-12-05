@@ -6,6 +6,7 @@ import { getApplicationStatus, logApplicationToImagine } from "./clients";
 import { getGeminiPredictResult, prepareResumeFile } from "./controllers";
 import {
 	deleteJobPosting,
+	getDashboardStatistics,
 	insertJobPosting,
 	selectAppliedJobPostings,
 	selectDataForReanalyze,
@@ -86,19 +87,30 @@ const jobPostingRoute = new Hono()
 
 			const selectedJobPostings = await selectAppliedJobPostings(queries);
 
-			//* Related to Imagine
+			//* Related to Imagine - make this non-blocking with timeout
 			const imagineApplicationIds = selectedJobPostings
 				.map((item) => item.imagineApplicationId)
 				.filter((item): item is string => item !== null);
 
 			// Getting statuses for each of available applied jobs from imagine database
-			const statuses =
-				imagineApplicationIds.length > 0
-					? await getApplicationStatus(
-							imagineApplicationIds,
-							selectedUser.email,
-						)
-					: [];
+			// Use Promise.race with timeout to prevent blocking if Imagine API is slow
+			let statuses: Awaited<ReturnType<typeof getApplicationStatus>> = [];
+			if (imagineApplicationIds.length > 0) {
+				try {
+					const statusPromise = getApplicationStatus(
+						imagineApplicationIds,
+						selectedUser.email,
+					);
+					// Create a timeout promise that resolves to empty array
+					const timeoutPromise = new Promise<
+						Awaited<ReturnType<typeof getApplicationStatus>>
+					>((resolve) => setTimeout(() => resolve([]), 2000)); // 2 second timeout
+					statuses = await Promise.race([statusPromise, timeoutPromise]);
+				} catch (error) {
+					// If Imagine API fails, continue without it
+					console.error("Imagine API error:", error);
+				}
+			}
 
 			const statusMap = new Map(
 				statuses.map((status) => [status.rowId, status]),
@@ -326,6 +338,16 @@ const jobPostingRoute = new Hono()
 
 			return c.json({ message: "Success" }, 200);
 		},
-	);
+	)
+	.get("/dashboard", async (c) => {
+		const selectedUser = await selectUser();
+		if (!selectedUser) {
+			return c.json({ error: "Your profile is not complete" }, 401);
+		}
+
+		const statistics = await getDashboardStatistics();
+
+		return c.json(statistics, 200);
+	});
 
 export default jobPostingRoute;

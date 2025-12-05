@@ -15,3 +15,4 @@ export const getUsedCoverLetter =
 export const getJobDescription =
 	honoClientJobPosting[":id"]["job-description"].$get;
 export const downloadResume = honoClientJobPosting["download-resume"].$post;
+export const getDashboardStatistics = honoClientJobPosting.dashboard.$get;

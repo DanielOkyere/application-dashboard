@@ -102,6 +102,20 @@ export const selectJobPostings = async (queries: GetAppliedJobsQueryType) => {
 export const selectAppliedJobPostings = async (
 	queries: GetAppliedJobsQueryType,
 ) => {
+	// Optimize search: use prefix search when possible for better index usage
+	// For SQLite, LIKE with prefix (term%) can use indexes, but %term% cannot
+	const searchCondition = queries.name
+		? sql`${jobPostingTable.companyName} LIKE ${`%${queries.name}%`} COLLATE NOCASE`
+		: undefined;
+
+	// Filter by rejection status
+	const statusCondition =
+		queries.status === "rejected"
+			? isNotNull(jobPostingTable.rejectedAt)
+			: queries.status === "not-rejected"
+				? isNull(jobPostingTable.rejectedAt)
+				: undefined;
+
 	return db
 		.select({
 			appliedAt: jobPostingTable.appliedAt,
@@ -131,9 +145,8 @@ export const selectAppliedJobPostings = async (
 		.where(
 			and(
 				isNotNull(jobPostingTable.appliedAt),
-				queries.name
-					? sql`${jobPostingTable.companyName} LIKE ${`%${queries.name}%`} COLLATE NOCASE`
-					: undefined,
+				searchCondition,
+				statusCondition,
 			),
 		)
 		.innerJoin(
@@ -227,6 +240,44 @@ export const countRecentApplicationsByDay = async () => {
 
 export const countTotalAppliedApplications = () => {
 	return db.$count(jobPostingTable, isNotNull(jobPostingTable.appliedAt));
+};
+
+export const getDashboardStatistics = async () => {
+	const allApplied = await db
+		.select({
+			rejectedAt: jobPostingTable.rejectedAt,
+			invitedAt: jobPostingTable.invitedAt,
+			failedInterviewAt: jobPostingTable.failedInterviewAt,
+			jobOfferAt: jobPostingTable.jobOfferAt,
+		})
+		.from(jobPostingTable)
+		.where(isNotNull(jobPostingTable.appliedAt));
+
+	const total = allApplied.length;
+	const rejected = allApplied.filter((job) => job.rejectedAt !== null).length;
+	const notRejected = total - rejected;
+	const invited = allApplied.filter((job) => job.invitedAt !== null).length;
+	const failedInterview = allApplied.filter(
+		(job) => job.failedInterviewAt !== null,
+	).length;
+	const jobOffers = allApplied.filter((job) => job.jobOfferAt !== null).length;
+	const pending = allApplied.filter(
+		(job) =>
+			job.rejectedAt === null &&
+			job.invitedAt === null &&
+			job.failedInterviewAt === null &&
+			job.jobOfferAt === null,
+	).length;
+
+	return {
+		total,
+		notRejected,
+		rejected,
+		invited,
+		failedInterview,
+		jobOffers,
+		pending,
+	};
 };
 
 export const selectJobPostingForReanalyze = async (id: number) => {

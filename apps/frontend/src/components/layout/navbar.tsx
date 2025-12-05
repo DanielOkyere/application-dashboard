@@ -14,6 +14,9 @@ export const Navbar = () => {
 				<Button as={Link} to="/custom-post">
 					Create your own posting
 				</Button>
+				<Button as={Link} to="/dashboard" variant="bordered">
+					Dashboard
+				</Button>
 				<Button as={Link} to="/applied" variant="bordered">
 					Applied jobs
 				</Button>

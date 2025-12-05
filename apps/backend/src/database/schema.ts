@@ -3,33 +3,45 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { geminiCoverLetterSystemPrompt } from "./constants";
 
-export const jobPostingTable = sqliteTable("job_posting", {
-	id: integer("id").primaryKey({ autoIncrement: true }),
-	location: text("location").notNull(),
-	title: text("title").notNull(),
-	jobDescription: text("job_description").notNull(),
-	platform: text("platform").notNull(),
-	companyName: text("company_name").notNull(),
-	companyUrl: text("company_url"),
-	url: text("url").notNull().unique(),
-	postingDate: text("posting_date"),
-	recruiter: text("recruiter"),
-	appliedAt: text("applied_at"),
-	rejectedAt: text("rejected_at"),
-	invitedAt: text("invited_at"),
-	jobOfferAt: text("job_offer_at"),
-	failedInterviewAt: text("failed_interview_at"),
-	applyComment: text("apply_comment"),
-	isDeleted: integer("is_deleted", {
-		mode: "boolean",
-	})
-		.default(false)
-		.notNull(),
-	usedResumeContent: text("used_resume_content"),
-	usedCoverLetterContent: text("used_cover_letter_content"),
-	imagineApplicationId: text("imagine_application_id"),
-	createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
-});
+export const jobPostingTable = sqliteTable(
+	"job_posting",
+	{
+		id: integer("id").primaryKey({ autoIncrement: true }),
+		location: text("location").notNull(),
+		title: text("title").notNull(),
+		jobDescription: text("job_description").notNull(),
+		platform: text("platform").notNull(),
+		companyName: text("company_name").notNull(),
+		companyUrl: text("company_url"),
+		url: text("url").notNull().unique(),
+		postingDate: text("posting_date"),
+		recruiter: text("recruiter"),
+		appliedAt: text("applied_at"),
+		rejectedAt: text("rejected_at"),
+		invitedAt: text("invited_at"),
+		jobOfferAt: text("job_offer_at"),
+		failedInterviewAt: text("failed_interview_at"),
+		applyComment: text("apply_comment"),
+		isDeleted: integer("is_deleted", {
+			mode: "boolean",
+		})
+			.default(false)
+			.notNull(),
+		usedResumeContent: text("used_resume_content"),
+		usedCoverLetterContent: text("used_cover_letter_content"),
+		imagineApplicationId: text("imagine_application_id"),
+		createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+	},
+	(table) => [
+		index("job_posting_applied_at_idx").on(table.appliedAt),
+		index("job_posting_company_name_idx").on(table.companyName),
+		index("job_posting_created_at_idx").on(table.createdAt),
+		index("job_posting_applied_created_idx").on(
+			table.appliedAt,
+			table.createdAt,
+		),
+	],
+);
 
 export const jobPostingAnalyzeTable = sqliteTable(
 	"job_posting_analyze",
