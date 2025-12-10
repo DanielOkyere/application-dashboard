@@ -3,7 +3,8 @@ import { Card, CardBody } from "@heroui/card";
 import { Spinner } from "@heroui/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { format, parseISO } from "date-fns";
 import { handleApiResponse } from "../lib/api";
 import { getDashboardStatistics } from "../services/job-posting";
 
@@ -40,6 +41,7 @@ function DashboardComponent() {
 		failedInterview,
 		jobOffers,
 		pending,
+		applicationsOverTime,
 	} = data;
 
 	const statusData = [
@@ -54,6 +56,19 @@ function DashboardComponent() {
 		{ name: "Not Rejected", value: notRejected, color: COLORS.success },
 		{ name: "Rejected", value: rejected, color: COLORS.danger },
 	];
+
+	// Format applications over time data for the line chart
+	const lineChartData = applicationsOverTime
+		? applicationsOverTime.map((item) => {
+				// Parse as UTC midnight to avoid timezone shifting dates
+				const parsed = parseISO(`${item.date}T00:00:00Z`);
+				return {
+					date: format(parsed, "MMM dd"),
+					fullDate: item.date,
+					applications: item.count,
+				};
+			})
+		: [];
 
 	const successRate = total > 0 ? ((notRejected / total) * 100).toFixed(1) : "0";
 	const interviewRate = total > 0 ? ((invited / total) * 100).toFixed(1) : "0";
@@ -129,6 +144,48 @@ function DashboardComponent() {
 					</CardBody>
 				</Card>
 			</div>
+
+			{/* Applications Over Time Line Chart */}
+			{lineChartData.length > 0 && (
+				<Card>
+					<CardBody>
+						<p className="text-lg font-semibold mb-4">
+							Applications Over Time (Last 30 Days)
+						</p>
+						<ResponsiveContainer width="100%" height={400}>
+							<LineChart data={lineChartData}>
+								<XAxis
+									dataKey="date"
+									angle={-45}
+									textAnchor="end"
+									height={80}
+								/>
+								<YAxis />
+								<Tooltip
+									contentStyle={{
+										borderRadius: "0.5rem",
+									}}
+									labelFormatter={(label, payload) => {
+										if (payload && payload[0]) {
+											return `Date: ${payload[0].payload.fullDate}`;
+										}
+										return `Date: ${label}`;
+									}}
+									formatter={(value) => [`${value} applications`, "Count"]}
+								/>
+								<Line
+									type="monotone"
+									dataKey="applications"
+									stroke={COLORS.primary}
+									strokeWidth={2}
+									dot={{ fill: COLORS.primary, r: 4 }}
+									activeDot={{ r: 6 }}
+								/>
+							</LineChart>
+						</ResponsiveContainer>
+					</CardBody>
+				</Card>
+			)}
 
 			{/* Charts */}
 			<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

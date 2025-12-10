@@ -242,6 +242,20 @@ export const countTotalAppliedApplications = () => {
 	return db.$count(jobPostingTable, isNotNull(jobPostingTable.appliedAt));
 };
 
+export const getApplicationsOverTime = async (days: number = 30) => {
+	const raw_sql = sql`
+	SELECT
+  	strftime('%Y-%m-%d', applied_at) AS date,
+  	COUNT(*) AS count
+	FROM job_posting
+	WHERE applied_at >= date('now', '-30 days')
+	GROUP BY strftime('%Y-%m-%d', applied_at)
+	ORDER BY strftime('%Y-%m-%d', applied_at);
+	`
+	const rows = await db.all(raw_sql);
+	return rows;
+};
+
 export const getDashboardStatistics = async () => {
 	const allApplied = await db
 		.select({
@@ -269,6 +283,9 @@ export const getDashboardStatistics = async () => {
 			job.jobOfferAt === null,
 	).length;
 
+	// Get applications over time (last 30 days)
+	const applicationsOverTime = await getApplicationsOverTime(30);
+
 	return {
 		total,
 		notRejected,
@@ -277,6 +294,7 @@ export const getDashboardStatistics = async () => {
 		failedInterview,
 		jobOffers,
 		pending,
+		applicationsOverTime,
 	};
 };
 
