@@ -248,7 +248,7 @@ export const getApplicationsOverTime = async (days: number = 30) => {
   	strftime('%Y-%m-%d', applied_at) AS date,
   	COUNT(*) AS count
 	FROM job_posting
-	WHERE applied_at >= date('now', '-30 days')
+	WHERE applied_at >= date('now', '-${days} days')
 	GROUP BY strftime('%Y-%m-%d', applied_at)
 	ORDER BY strftime('%Y-%m-%d', applied_at);
 	`

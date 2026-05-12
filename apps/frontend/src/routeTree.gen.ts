@@ -11,6 +11,7 @@
 // Import Routes
 
 import { Route as rootRoute } from './routes/__root'
+import { Route as SettingsImport } from './routes/settings'
 import { Route as ProfileImport } from './routes/profile'
 import { Route as DashboardImport } from './routes/dashboard'
 import { Route as CustomPostImport } from './routes/custom-post'
@@ -18,6 +19,12 @@ import { Route as AppliedImport } from './routes/applied'
 import { Route as IndexImport } from './routes/index'
 
 // Create/Update Routes
+
+const SettingsRoute = SettingsImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRoute,
+} as any)
 
 const ProfileRoute = ProfileImport.update({
   id: '/profile',
@@ -88,6 +95,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileImport
       parentRoute: typeof rootRoute
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsImport
+      parentRoute: typeof rootRoute
+    }
   }
 }
 
@@ -99,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/custom-post': typeof CustomPostRoute
   '/dashboard': typeof DashboardRoute
   '/profile': typeof ProfileRoute
+  '/settings': typeof SettingsRoute
 }
 
 export interface FileRoutesByTo {
@@ -107,6 +122,7 @@ export interface FileRoutesByTo {
   '/custom-post': typeof CustomPostRoute
   '/dashboard': typeof DashboardRoute
   '/profile': typeof ProfileRoute
+  '/settings': typeof SettingsRoute
 }
 
 export interface FileRoutesById {
@@ -116,14 +132,34 @@ export interface FileRoutesById {
   '/custom-post': typeof CustomPostRoute
   '/dashboard': typeof DashboardRoute
   '/profile': typeof ProfileRoute
+  '/settings': typeof SettingsRoute
 }
 
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/applied' | '/custom-post' | '/dashboard' | '/profile'
+  fullPaths:
+    | '/'
+    | '/applied'
+    | '/custom-post'
+    | '/dashboard'
+    | '/profile'
+    | '/settings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/applied' | '/custom-post' | '/dashboard' | '/profile'
-  id: '__root__' | '/' | '/applied' | '/custom-post' | '/dashboard' | '/profile'
+  to:
+    | '/'
+    | '/applied'
+    | '/custom-post'
+    | '/dashboard'
+    | '/profile'
+    | '/settings'
+  id:
+    | '__root__'
+    | '/'
+    | '/applied'
+    | '/custom-post'
+    | '/dashboard'
+    | '/profile'
+    | '/settings'
   fileRoutesById: FileRoutesById
 }
 
@@ -133,6 +169,7 @@ export interface RootRouteChildren {
   CustomPostRoute: typeof CustomPostRoute
   DashboardRoute: typeof DashboardRoute
   ProfileRoute: typeof ProfileRoute
+  SettingsRoute: typeof SettingsRoute
 }
 
 const rootRouteChildren: RootRouteChildren = {
@@ -141,6 +178,7 @@ const rootRouteChildren: RootRouteChildren = {
   CustomPostRoute: CustomPostRoute,
   DashboardRoute: DashboardRoute,
   ProfileRoute: ProfileRoute,
+  SettingsRoute: SettingsRoute,
 }
 
 export const routeTree = rootRoute
@@ -157,7 +195,8 @@ export const routeTree = rootRoute
         "/applied",
         "/custom-post",
         "/dashboard",
-        "/profile"
+        "/profile",
+        "/settings"
       ]
     },
     "/": {
@@ -174,6 +213,9 @@ export const routeTree = rootRoute
     },
     "/profile": {
       "filePath": "profile.tsx"
+    },
+    "/settings": {
+      "filePath": "settings.tsx"
     }
   }
 }

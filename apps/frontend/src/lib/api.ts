@@ -1,6 +1,7 @@
 import type {
 	CoverLetterRouteType,
 	JobPostingRouteType,
+	JobBoardRouteType,
 	UserRouteType,
 } from "backend/types";
 import { type ClientResponse, hc } from "hono/client";
@@ -14,6 +15,9 @@ export const honoClientJobPosting = hc<JobPostingRouteType>(
 export const honoClientUser = hc<UserRouteType>(`${apiPrefix}/user`);
 export const honoClientCoverLetter = hc<CoverLetterRouteType>(
 	`${apiPrefix}/cover-letter`,
+);
+export const honoClientJobBoard = hc<JobBoardRouteType>(
+	`${apiPrefix}/job-board`,
 );
 
 export async function handleApiResponse<T>(

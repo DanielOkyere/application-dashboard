@@ -57,9 +57,13 @@ function DashboardComponent() {
 		{ name: "Rejected", value: rejected, color: COLORS.danger },
 	];
 
+	type ApplicationOverTimeItem = {
+		date: string;
+		count: number;
+	}
+
 	// Format applications over time data for the line chart
-	const lineChartData = applicationsOverTime
-		? applicationsOverTime.map((item) => {
+	const lineChartData = (applicationsOverTime as ApplicationOverTimeItem[] | undefined)?.map((item) => {
 				// Parse as UTC midnight to avoid timezone shifting dates
 				const parsed = parseISO(`${item.date}T00:00:00Z`);
 				return {
@@ -67,8 +71,7 @@ function DashboardComponent() {
 					fullDate: item.date,
 					applications: item.count,
 				};
-			})
-		: [];
+			})??[];
 
 	const successRate = total > 0 ? ((notRejected / total) * 100).toFixed(1) : "0";
 	const interviewRate = total > 0 ? ((invited / total) * 100).toFixed(1) : "0";

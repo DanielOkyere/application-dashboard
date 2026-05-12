@@ -87,3 +87,29 @@ export const userTable = sqliteTable("user", {
 	coverLetterGoogleDocId: text("cover_letter_google_doc_id"),
 	googleApiCredential: text("google_api_credential"),
 });
+
+export const jobBoardTable = sqliteTable(
+	"job_board",
+	{
+		id: integer("id").primaryKey({ autoIncrement: true }),
+		name: text("name").notNull().unique(),
+		url: text("url").notNull(),
+		description: text("description"),
+		isEnabled: integer("is_enabled", {
+			mode: "boolean",
+		})
+			.default(true)
+			.notNull(),
+		isCustom: integer("is_custom", {
+			mode: "boolean",
+		})
+			.default(false)
+			.notNull(),
+		createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+		updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+	},
+	(table) => [
+		index("job_board_is_enabled_idx").on(table.isEnabled),
+		index("job_board_name_idx").on(table.name),
+	],
+);

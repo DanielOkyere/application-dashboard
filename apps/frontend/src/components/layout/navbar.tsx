@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@heroui/button";
-import { User } from "lucide-react";
+import { User, Settings } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
 export const Navbar = () => {
@@ -19,6 +19,15 @@ export const Navbar = () => {
 				</Button>
 				<Button as={Link} to="/applied" variant="bordered">
 					Applied jobs
+				</Button>
+				<Button
+					as={Link}
+					to="/settings"
+					isIconOnly
+					aria-label="settings page"
+					variant="bordered"
+				>
+					<Settings size={20} />
 				</Button>
 				<Button
 					as={Link}
